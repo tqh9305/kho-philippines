@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🇵🇭 Kho Philippines</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1e; --surface: #111827; --surface2: #1a2235; --surface3: #1e2d45;
+    --border: #2a3a55; --accent: #00d4ff; --green: #00e676; --red: #ff5252;
+    --yellow: #ffeb3b; --text: #e8f0fe; --text2: #8fa8cc; --text3: #506080;
+    --mono: 'IBM Plex Mono', monospace; --sans: 'IBM Plex Sans', sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; padding: 20px; }
+
+  /* LOADING OVERLAY */
+  #loading-overlay {
+    position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; z-index: 999; transition: opacity 0.4s;
+  }
+  #loading-overlay.hidden { opacity: 0; pointer-events: none; }
+  .loader-flag { font-size: 48px; animation: bounce 1s infinite; margin-bottom: 16px; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-12px)} }
+  .loader-text { font-family: var(--mono); color: var(--accent); font-size: 14px; }
+  .loader-bar { width: 200px; height: 2px; background: var(--border); border-radius: 2px; margin-top: 16px; overflow: hidden; }
+  .loader-bar-fill { height: 100%; background: var(--accent); animation: load 1.5s infinite; }
+  @keyframes load { 0%{width:0;margin-left:0} 50%{width:60%;margin-left:20%} 100%{width:0;margin-left:100%} }
+
+  /* SETUP BANNER */
+  #setup-banner {
+    background: rgba(255,235,59,0.08); border: 1px solid rgba(255,235,59,0.4);
+    border-radius: 10px; padding: 16px 20px; margin-bottom: 20px;
+  }
+  #setup-banner.hidden { display: none; }
+  #setup-banner h3 { color: var(--yellow); font-size: 14px; margin-bottom: 10px; }
+  #setup-banner p { font-size: 12px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
+  .url-input-row { display: flex; gap: 8px; }
+  .url-input-row input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; color: var(--text); font-size: 12px; font-family: var(--mono); outline: none; }
+  .url-input-row input:focus { border-color: var(--accent); }
+  .url-input-row button { background: var(--accent); color: #000; border: none; border-radius: 6px; padding: 8px 16px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: var(--sans); white-space: nowrap; }
+
+  .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .flag { font-size: 28px; }
+  .title-block h1 { font-size: 18px; font-weight: 700; }
+  .title-block p { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .sync-status { font-size: 11px; font-family: var(--mono); color: var(--text3); display: flex; align-items: center; gap: 6px; }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .sync-dot.syncing { animation: pulse 0.8s infinite; background: var(--yellow); }
+  .sync-dot.error { background: var(--red); animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .refresh-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text2); border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-family: var(--sans); transition: all 0.2s; }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; position: relative; overflow: hidden; }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+  .stat-card.blue::before { background: var(--accent); }
+  .stat-card.green::before { background: var(--green); }
+  .stat-card.red::before { background: var(--red); }
+  .stat-card.yellow::before { background: var(--yellow); }
+  .stat-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; font-family: var(--mono); }
+  .stat-value { font-size: 24px; font-weight: 700; font-family: var(--mono); }
+  .stat-card.blue .stat-value { color: var(--accent); }
+  .stat-card.green .stat-value { color: var(--green); }
+  .stat-card.red .stat-value { color: var(--red); }
+  .stat-card.yellow .stat-value { color: var(--yellow); }
+  .stat-sub { font-size: 10px; color: var(--text3); margin-top: 3px; }
+
+  .tabs { display: flex; gap: 4px; margin-bottom: 18px; background: var(--surface); padding: 4px; border-radius: 8px; border: 1px solid var(--border); width: fit-content; }
+  .tab { padding: 7px 18px; border-radius: 5px; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; border: none; background: none; color: var(--text2); font-family: var(--sans); }
+  .tab.active { background: var(--accent); color: #000; font-weight: 600; }
+  .tab:hover:not(.active) { background: var(--surface3); color: var(--text); }
+
+  .form-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; margin-bottom: 18px; }
+  .form-title { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .form-title .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+  .form-grid { display: grid; grid-template-columns: repeat(5, 1fr) auto; gap: 9px; align-items: end; }
+  .field label { display: block; font-size: 10px; color: var(--text3); margin-bottom: 5px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+  .field input, .field select { width: 100%; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; color: var(--text); font-size: 13px; font-family: var(--sans); outline: none; transition: border-color 0.2s; }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(0,212,255,0.08); }
+  .field select option { background: var(--surface2); }
+  .btn { padding: 8px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; font-family: var(--sans); white-space: nowrap; }
+  .btn-in { background: var(--green); color: #000; }
+  .btn-out { background: var(--red); color: #fff; }
+  .btn:hover:not(:disabled) { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-group { display: flex; gap: 7px; }
+
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .table-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 18px; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+  .table-header h3 { font-size: 13px; font-weight: 600; }
+  .search-box { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+  .search-box input { background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; color: var(--text); font-size: 12px; font-family: var(--sans); outline: none; width: 180px; }
+  .search-box input:focus { border-color: var(--accent); }
+  .export-btn { background: var(--surface3); border: 1px solid var(--border); color: var(--text2); border-radius: 6px; padding: 6px 12px; font-size: 11px; cursor: pointer; font-family: var(--sans); transition: all 0.2s; }
+  .export-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--surface2); }
+  th { padding: 9px 12px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); text-align: left; font-family: var(--mono); border-bottom: 1px solid var(--border); }
+  td { padding: 10px 12px; font-size: 13px; border-bottom: 1px solid rgba(42,58,85,0.5); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,212,255,0.03); }
+
+  .badge { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; font-family: var(--mono); }
+  .badge-in { background: rgba(0,230,118,0.12); color: var(--green); }
+  .badge-out { background: rgba(255,82,82,0.12); color: var(--red); }
+  .qty-in { color: var(--green); font-family: var(--mono); font-weight: 600; }
+  .qty-out { color: var(--red); font-family: var(--mono); font-weight: 600; }
+  .qty-num { font-family: var(--mono); }
+
+  .stock-bar-wrap { display: flex; align-items: center; gap: 8px; }
+  .stock-bar { flex: 1; height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; min-width: 60px; }
+  .stock-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s; }
+  .low { background: var(--red); } .mid { background: var(--yellow); } .ok { background: var(--green); }
+
+  .delete-btn { background: none; border: 1px solid transparent; color: var(--text3); width: 26px; height: 26px; border-radius: 4px; cursor: pointer; font-size: 13px; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .delete-btn:hover { border-color: var(--red); color: var(--red); background: rgba(255,82,82,0.1); }
+
+  .empty-state { text-align: center; padding: 40px 24px; color: var(--text3); }
+  .empty-state .icon { font-size: 32px; margin-bottom: 10px; }
+  .empty-state p { font-size: 13px; }
+
+  .panel { display: none; } .panel.active { display: block; }
+  .alert-bar { background: rgba(255,82,82,0.08); border: 1px solid rgba(255,82,82,0.3); border-radius: 8px; padding: 9px 14px; margin-bottom: 14px; font-size: 12px; color: var(--red); }
+  .alert-bar.hidden { display: none; }
+
+  .inv-actions { display: flex; gap: 5px; }
+  .adj-btn { background: rgba(255,235,59,0.1); border: 1px solid rgba(255,235,59,0.3); color: var(--yellow); border-radius: 4px; padding: 3px 8px; font-size: 11px; cursor: pointer; font-family: var(--sans); transition: all 0.15s; }
+  .adj-btn:hover { background: rgba(255,235,59,0.2); }
+  .note-text { color: var(--text3); font-size: 12px; max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); display: flex; align-items: center; justify-content: center; z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; min-width: 300px; transform: translateY(20px); transition: transform 0.2s; }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal h3 { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .modal .field { margin-bottom: 12px; }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
+  .btn-cancel { background: var(--surface3); color: var(--text2); border: 1px solid var(--border); }
+  .btn-save { background: var(--accent); color: #000; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 18px; font-size: 13px; z-index: 200; transform: translateY(80px); opacity: 0; transition: all 0.3s; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { border-left: 3px solid var(--green); }
+  #toast.error { border-left: 3px solid var(--red); }
+
+  ::-webkit-scrollbar { width: 5px; } ::-webkit-scrollbar-track { background: var(--surface); } ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- Loading -->
+<div id="loading-overlay">
+  <div class="loader-flag">🇵🇭</div>
+  <div class="loader-text">Đang kết nối kho Philippines...</div>
+  <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- Setup Banner -->
+<div id="setup-banner">
+  <h3>⚙️ Cần cấu hình URL Google Apps Script</h3>
+  <p>Anh dán URL Web App từ Google Apps Script vào đây để kết nối với Google Sheets. URL có dạng:<br>
+  <code style="color:var(--accent)">https://script.google.com/macros/s/ABC.../exec</code></p>
+  <div class="url-input-row">
+    <input type="text" id="api-url-input" placeholder="Dán URL Apps Script vào đây...">
+    <button onclick="saveApiUrl()">✓ Kết nối</button>
+  </div>
+</div>
+
+<div class="header">
+  <div class="header-left">
+    <div class="flag">🇵🇭</div>
+    <div class="title-block">
+      <h1>Kho Philippines</h1>
+      <p>Inventory Management · Live Sync</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="sync-status"><div class="sync-dot" id="sync-dot"></div><span id="sync-text">Sẵn sàng</span></div>
+    <button class="refresh-btn" onclick="loadData()">↻ Làm mới</button>
+  </div>
+</div>
+
+<div class="stats-row">
+  <div class="stat-card blue"><div class="stat-label">Tổng SKU</div><div class="stat-value" id="stat-sku">—</div><div class="stat-sub">mã hàng đang theo dõi</div></div>
+  <div class="stat-card green"><div class="stat-label">Nhập tháng này</div><div class="stat-value" id="stat-in">—</div><div class="stat-sub">đơn vị nhập kho</div></div>
+  <div class="stat-card red"><div class="stat-label">Xuất tháng này</div><div class="stat-value" id="stat-out">—</div><div class="stat-sub">đơn vị xuất kho</div></div>
+  <div class="stat-card yellow"><div class="stat-label">Cần nhập thêm</div><div class="stat-value" id="stat-low">—</div><div class="stat-sub">SKU dưới mức tối thiểu</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('transactions')">📋 Giao dịch</button>
+  <button class="tab" onclick="switchTab('inventory')">📦 Tồn kho</button>
+</div>
+
+<!-- GIAO DỊCH -->
+<div id="panel-transactions" class="panel active">
+  <div class="form-panel">
+    <div class="form-title"><div class="dot"></div> Nhập giao dịch mới</div>
+    <div class="form-grid">
+      <div class="field"><label>Ngày</label><input type="date" id="f-date"></div>
+      <div class="field">
+        <label>Mã hàng (SKU)</label>
+        <input type="text" id="f-sku" placeholder="VD: MH-001" list="sku-list">
+        <datalist id="sku-list"></datalist>
+      </div>
+      <div class="field"><label>Tên hàng</label><input type="text" id="f-name" placeholder="Tên sản phẩm"></div>
+      <div class="field"><label>Số lượng</label><input type="number" id="f-qty" placeholder="0" min="1"></div>
+      <div class="field"><label>Ghi chú</label><input type="text" id="f-note" placeholder="Tuỳ chọn..."></div>
+      <div class="btn-group">
+        <button class="btn btn-in" id="btn-in" onclick="addTransaction('IN')">▲ Nhập</button>
+        <button class="btn btn-out" id="btn-out" onclick="addTransaction('OUT')">▼ Xuất</button>
+      </div>
+    </div>
+  </div>
+  <div class="table-wrap">
+    <div class="table-header">
+      <h3>Lịch sử giao dịch</h3>
+      <div class="search-box">
+        <input type="text" id="tx-search" placeholder="Tìm SKU / tên hàng..." oninput="renderTx()">
+        <button class="export-btn" onclick="exportCSV('tx')">⬇ Export CSV</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>#</th><th>Ngày</th><th>SKU</th><th>Tên hàng</th><th>Loại</th><th>Số lượng</th><th>Tồn sau GD</th><th>Ghi chú</th><th></th></tr></thead>
+        <tbody id="tx-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- TỒN KHO -->
+<div id="panel-inventory" class="panel">
+  <div id="low-stock-alert" class="alert-bar hidden">⚠️ <span id="low-stock-msg"></span></div>
+  <div class="table-wrap">
+    <div class="table-header">
+      <h3>Tình trạng tồn kho</h3>
+      <div class="search-box">
+        <input type="text" id="inv-search" placeholder="Tìm SKU / tên hàng..." oninput="renderInventory()">
+        <button class="export-btn" onclick="exportCSV('inv')">⬇ Export CSV</button>
+        <button class="export-btn" style="border-color:rgba(0,230,118,0.4);color:var(--green)" onclick="openAddSKU()">＋ Thêm SKU</button>
+      </div>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr><th>SKU</th><th>Tên hàng</th><th>Tồn kho</th><th style="text-align:center">Mức tối thiểu</th><th>Trạng thái</th><th>Tổng nhập</th><th>Tổng xuất</th><th>Cập nhật</th><th></th></tr></thead>
+        <tbody id="inv-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal SKU -->
+<div class="modal-overlay" id="sku-modal">
+  <div class="modal">
+    <h3 id="modal-title">➕ Thêm SKU</h3>
+    <div class="field"><label>Mã SKU</label><input type="text" id="m-sku" placeholder="VD: MH-001"></div>
+    <div class="field"><label>Tên hàng</label><input type="text" id="m-name" placeholder="Tên sản phẩm"></div>
+    <div class="field"><label>Tồn kho ban đầu</label><input type="number" id="m-stock" placeholder="0" min="0"></div>
+    <div class="field"><label>Mức tồn tối thiểu (cảnh báo)</label><input type="number" id="m-min" placeholder="10" min="0"></div>
+    <div class="modal-btns">
+      <button class="btn btn-cancel" onclick="closeModal()">Huỷ</button>
+      <button class="btn btn-save" onclick="saveSKU()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── CONFIG ───
+const STORAGE_KEY = 'ph_inventory_api_url';
+let API_URL = localStorage.getItem(STORAGE_KEY) || 'https://script.google.com/macros/s/AKfycbwrxbF7neZ_zsODEr3rZrXPkboJx8NYqcS-G3vgp9wc5Bwhbowpny7opzz_HeSkrWQqsQ/exec';
+
+// ─── STATE ───
+let transactions = [];
+let inventory = {};
+let editingSku = null;
+
+// ─── INIT ───
+document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+
+function saveApiUrl() {
+  const url = document.getElementById('api-url-input').value.trim();
+  if (!url.includes('script.google.com')) { toast('URL không hợp lệ. Hãy copy URL từ Apps Script.', 'error'); return; }
+  API_URL = url;
+  localStorage.setItem(STORAGE_KEY, url);
+  document.getElementById('setup-banner').classList.add('hidden');
+  toast('✓ Đã kết nối! Đang tải dữ liệu...', 'success');
+  loadData();
+}
+
+// ─── API ───
+async function api(params) {
+  if (!API_URL) { showSetup(); return null; }
+  setSyncing(true);
+  try {
+    const url = new URL(API_URL);
+    Object.entries(params).forEach(([k,v]) => url.searchParams.set(k, v));
+    const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+    const data = await res.json();
+    setSyncing(false, true);
+    return data;
+  } catch (err) {
+    setSyncing(false, false);
+    toast('Lỗi kết nối Google Sheets. Kiểm tra lại URL.', 'error');
+    return null;
+  }
+}
+
+function setSyncing(syncing, ok) {
+  const dot = document.getElementById('sync-dot');
+  const txt = document.getElementById('sync-text');
+  if (syncing) { dot.className='sync-dot syncing'; txt.textContent='Đang đồng bộ...'; }
+  else if (ok===true) { dot.className='sync-dot'; txt.textContent='Đồng bộ xong · '+new Date().toLocaleTimeString('vi-VN'); }
+  else if (ok===false) { dot.className='sync-dot error'; txt.textContent='Lỗi kết nối'; }
+}
+
+function showSetup() {
+  document.getElementById('setup-banner').classList.remove('hidden');
+  hideLoading();
+}
+
+// ─── LOAD DATA ───
+async function loadData() {
+  if (!API_URL) { showSetup(); hideLoading(); return; }
+  const data = await api({ action: 'getAll' });
+  if (!data || !data.success) { hideLoading(); return; }
+  transactions = data.transactions || [];
+  inventory = data.inventory || {};
+  render();
+  hideLoading();
+}
+
+function hideLoading() { document.getElementById('loading-overlay').classList.add('hidden'); }
+
+// ─── RENDER ───
+function render() { updateStats(); renderTx(); renderInventory(); updateSkuList(); }
+
+function updateStats() {
+  document.getElementById('stat-sku').textContent = Object.keys(inventory).length;
+  const thisMonth = new Date().toISOString().slice(0,7);
+  let inTotal=0, outTotal=0, lowCount=0;
+  transactions.forEach(t => {
+    if (t.date && t.date.startsWith(thisMonth)) {
+      if (t.type==='IN') inTotal+=parseInt(t.qty)||0;
+      else outTotal+=parseInt(t.qty)||0;
+    }
+  });
+  Object.values(inventory).forEach(d => { if (parseInt(d.stock)<=parseInt(d.minStock)) lowCount++; });
+  document.getElementById('stat-in').textContent = inTotal.toLocaleString();
+  document.getElementById('stat-out').textContent = outTotal.toLocaleString();
+  document.getElementById('stat-low').textContent = lowCount;
+}
+
+function updateSkuList() {
+  const dl = document.getElementById('sku-list');
+  dl.innerHTML = Object.entries(inventory).map(([sku,d]) => `<option value="${sku}">${sku} – ${d.name}</option>`).join('');
+}
+
+function renderTx() {
+  const q = (document.getElementById('tx-search').value||'').toLowerCase();
+  const filtered = [...transactions].filter(t => !q || (t.sku||'').toLowerCase().includes(q) || (t.name||'').toLowerCase().includes(q)).reverse();
+  const tbody = document.getElementById('tx-body');
+  if (!filtered.length) { tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="icon">📭</div><p>Chưa có giao dịch nào</p></div></td></tr>`; return; }
+  tbody.innerHTML = filtered.map((t,i) => `
+    <tr>
+      <td class="qty-num" style="color:var(--text3)">${transactions.length-i}</td>
+      <td class="qty-num" style="font-size:12px">${t.date||'—'}</td>
+      <td><code style="background:var(--surface2);padding:2px 7px;border-radius:4px;font-size:11px;color:var(--accent)">${t.sku}</code></td>
+      <td>${t.name}</td>
+      <td><span class="badge badge-${t.type==='IN'?'in':'out'}">${t.type==='IN'?'▲ Nhập':'▼ Xuất'}</span></td>
+      <td class="${t.type==='IN'?'qty-in':'qty-out'}">${t.type==='IN'?'+':'-'}${parseInt(t.qty).toLocaleString()}</td>
+      <td class="qty-num">${parseInt(t.stockAfter).toLocaleString()}</td>
+      <td><span class="note-text" title="${t.note||''}">${t.note||'—'}</span></td>
+      <td><button class="delete-btn" onclick="deleteTx('${t.id}')">✕</button></td>
+    </tr>`).join('');
+}
+
+function renderInventory() {
+  const q = (document.getElementById('inv-search').value||'').toLowerCase();
+  const items = Object.entries(inventory).filter(([sku,d]) => !q || sku.toLowerCase().includes(q) || (d.name||'').toLowerCase().includes(q));
+  const lowItems = items.filter(([,d]) => parseInt(d.stock)<=parseInt(d.minStock));
+  const alertBar = document.getElementById('low-stock-alert');
+  if (lowItems.length) { alertBar.classList.remove('hidden'); document.getElementById('low-stock-msg').textContent=`${lowItems.length} mặt hàng sắp hết: ${lowItems.map(([s])=>s).join(', ')}`; }
+  else { alertBar.classList.add('hidden'); }
+  const tbody = document.getElementById('inv-body');
+  if (!items.length) { tbody.innerHTML=`<tr><td colspan="9"><div class="empty-state"><div class="icon">📦</div><p>Chưa có SKU nào</p></div></td></tr>`; return; }
+  tbody.innerHTML = items.map(([sku,d]) => {
+    const stock=parseInt(d.stock), min=parseInt(d.minStock)||10;
+    const pct = Math.min(100, (stock/(min*3))*100);
+    const cls = stock<=min ? 'low' : stock<=min*2 ? 'mid' : 'ok';
+    const status = stock===0?'🔴 Hết hàng':stock<=min?'🟡 Sắp hết':'🟢 Đủ hàng';
+    return `<tr>
+      <td><code style="background:var(--surface2);padding:2px 7px;border-radius:4px;font-size:11px;color:var(--accent)">${sku}</code></td>
+      <td>${d.name}</td>
+      <td><div class="stock-bar-wrap"><strong class="qty-num" style="min-width:32px">${stock.toLocaleString()}</strong><div class="stock-bar"><div class="stock-bar-fill ${cls}" style="width:${pct}%"></div></div></div></td>
+      <td class="qty-num" style="text-align:center">${min}</td>
+      <td style="font-size:12px">${status}</td>
+      <td class="qty-in">+${parseInt(d.totalIn||0).toLocaleString()}</td>
+      <td class="qty-out">-${parseInt(d.totalOut||0).toLocaleString()}</td>
+      <td style="font-size:11px;color:var(--text3)">${d.lastUpdated||'—'}</td>
+      <td><div class="inv-actions"><button class="adj-btn" onclick="openEditSKU('${sku}')">Sửa</button><button class="delete-btn" onclick="deleteSKU('${sku}')">✕</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── ACTIONS ───
+async function addTransaction(type) {
+  const date=document.getElementById('f-date').value;
+  const sku=document.getElementById('f-sku').value.trim().toUpperCase();
+  const name=document.getElementById('f-name').value.trim();
+  const qty=parseInt(document.getElementById('f-qty').value);
+  const note=document.getElementById('f-note').value.trim();
+  if (!date||!sku||!name||!qty||qty<1) { toast('Vui lòng điền đủ: Ngày, SKU, Tên hàng, Số lượng!', 'error'); return; }
+  if (type==='OUT' && inventory[sku] && parseInt(inventory[sku].stock)<qty) {
+    if (!confirm(`Tồn kho hiện tại (${inventory[sku].stock}) < số xuất (${qty}). Tiếp tục?`)) return;
+  }
+  setBtns(true);
+  const res = await api({ action:'addTransaction', date, sku, name, qty, type, note });
+  setBtns(false);
+  if (!res||!res.success) return;
+  toast(`✓ ${type==='IN'?'Nhập':'Xuất'} ${qty} ${sku} thành công!`, 'success');
+  document.getElementById('f-qty').value=''; document.getElementById('f-note').value='';
+  await loadData();
+}
+
+async function deleteTx(id) {
+  if (!confirm('Xoá giao dịch này?')) return;
+  const res = await api({ action:'deleteTransaction', id });
+  if (res&&res.success) { toast('Đã xoá giao dịch', 'success'); await loadData(); }
+}
+
+function setBtns(disabled) {
+  document.getElementById('btn-in').disabled=disabled;
+  document.getElementById('btn-out').disabled=disabled;
+  document.getElementById('btn-in').textContent=disabled?'⏳ Đang lưu...':'▲ Nhập';
+  document.getElementById('btn-out').textContent=disabled?'⏳ Đang lưu...':'▼ Xuất';
+}
+
+// SKU Modal
+function openAddSKU() {
+  editingSku=null;
+  document.getElementById('modal-title').textContent='➕ Thêm SKU';
+  ['m-sku','m-name','m-stock'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-min').value='10';
+  document.getElementById('m-sku').disabled=false;
+  document.getElementById('sku-modal').classList.add('open');
+}
+function openEditSKU(sku) {
+  editingSku=sku; const d=inventory[sku];
+  document.getElementById('modal-title').textContent='✏️ Chỉnh sửa SKU';
+  document.getElementById('m-sku').value=sku; document.getElementById('m-name').value=d.name;
+  document.getElementById('m-stock').value=d.stock; document.getElementById('m-min').value=d.minStock;
+  document.getElementById('m-sku').disabled=true;
+  document.getElementById('sku-modal').classList.add('open');
+}
+function closeModal() { document.getElementById('sku-modal').classList.remove('open'); }
+async function saveSKU() {
+  const sku=document.getElementById('m-sku').value.trim().toUpperCase();
+  const name=document.getElementById('m-name').value.trim();
+  const stock=document.getElementById('m-stock').value||'0';
+  const minStock=document.getElementById('m-min').value||'10';
+  if (!sku||!name) { toast('Vui lòng nhập SKU và tên hàng!','error'); return; }
+  const res = await api({ action:'saveSKU', sku, name, stock, minStock });
+  if (res&&res.success) { toast('✓ Đã lưu SKU','success'); closeModal(); await loadData(); }
+}
+async function deleteSKU(sku) {
+  if (!confirm(`Xoá SKU ${sku}?`)) return;
+  const res = await api({ action:'deleteSKU', sku });
+  if (res&&res.success) { toast('Đã xoá SKU','success'); await loadData(); }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active', i===(tab==='transactions'?0:1)));
+  document.getElementById('panel-transactions').classList.toggle('active', tab==='transactions');
+  document.getElementById('panel-inventory').classList.toggle('active', tab==='inventory');
+}
+
+function exportCSV(type) {
+  let csv='', filename='';
+  if (type==='tx') {
+    csv='STT,Ngay,SKU,Ten hang,Loai,So luong,Ton sau GD,Ghi chu\n';
+    [...transactions].reverse().forEach((t,i)=>{ csv+=`${i+1},${t.date},${t.sku},"${t.name}",${t.type},${t.qty},${t.stockAfter},"${t.note||''}"\n`; });
+    filename=`kho-philippines-giaodich-${new Date().toISOString().split('T')[0]}.csv`;
+  } else {
+    csv='SKU,Ten hang,Ton kho,Muc toi thieu,Tong nhap,Tong xuat,Cap nhat\n';
+    Object.entries(inventory).forEach(([sku,d])=>{ csv+=`${sku},"${d.name}",${d.stock},${d.minStock},${d.totalIn||0},${d.totalOut||0},${d.lastUpdated}\n`; });
+    filename=`kho-philippines-tonkho-${new Date().toISOString().split('T')[0]}.csv`;
+  }
+  const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=filename; a.click();
+}
+
+document.getElementById('f-sku').addEventListener('input', function() {
+  const sku=this.value.trim().toUpperCase();
+  if (inventory[sku]) document.getElementById('f-name').value=inventory[sku].name;
+});
+document.getElementById('sku-modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+
+// Toast
+let toastTimer;
+function toast(msg, type='success') {
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='show '+(type||'');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ el.className=''; }, 3000);
+}
+
+// Init
+if (API_URL) {
+  document.getElementById('setup-banner').classList.add('hidden');
+  loadData();
+} else {
+  hideLoading();
+  showSetup();
+}
+
+// Auto refresh mỗi 30 giây
+setInterval(() => { if (API_URL) loadData(); }, 30000);
+</script>
+</body>
+</html>
